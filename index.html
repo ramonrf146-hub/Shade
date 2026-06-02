@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shade Calculator</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="theme-color" content="#1e3d59">
+    
+    <style>
+        :root {
+            --primary: #1e3d59;
+            --accent: #ffc107;
+            --background: #f5f7fa;
+            --text: #333;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 450px;
+            width: 100%;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            border-bottom: 2px solid var(--background);
+            padding-bottom: 15px;
+        }
+
+        .header h1 {
+            color: var(--primary);
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .header p {
+            color: #666;
+            margin: 5px 0 0 0;
+            font-size: 14px;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            background: var(--background);
+            border-radius: 8px;
+            padding: 4px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            padding: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #666;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: 0.3s;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+        }
+
+        .btn-calc {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(30,61,89,0.2);
+        }
+
+        .btn-calc:active {
+            transform: scale(0.98);
+        }
+
+        .result-box {
+            margin-top: 25px;
+            padding: 20px;
+            background: #e8f0fe;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 5px solid var(--primary);
+            display: none;
+        }
+
+        .result-title {
+            font-size: 14px;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .result-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .formula-note {
+            font-size: 11px;
+            color: #777;
+            margin-top: 10px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Shade Calculator</h1>
+        <p>Cálculo de Porcentaje de Sombra Combinada</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('shade-shade')">Shade + Shade</button>
+        <button class="tab-btn" onclick="switchTab('plastico-shade')">Plástico + Shade</button>
+    </div>
+
+    <div id="form-shade-shade">
+        <div class="input-group">
+            <label for="ss-capa1">Sombra de la Primera Malla (%)</label>
+            <input type="number" id="ss-capa1" placeholder="Ej. 50" min="0" max="100">
+        </div>
+        <div class="input-group">
+            <label for="ss-capa2">Sombra de la Segunda Malla (%)</label>
+            <input type="number" id="ss-capa2" placeholder="Ej. 30" min="0" max="100">
+        </div>
+    </div>
+
+    <div id="form-plastico-shade" style="display: none;">
+        <div class="input-group">
+            <label for="ps-plastico">Sombra o Pérdida de Luz del Plástico (%)</label>
+            <input type="number" id="ps-plastico" placeholder="Ej. 20" min="0" max="100">
+        </div>
+        <div class="input-group">
+            <label for="ps-shade">Sombra de la Malla Shade (%)</label>
+            <input type="number" id="ps-shade" placeholder="Ej. 50" min="0" max="100">
+        </div>
+    </div>
+
+    <button class="btn-calc" onclick="calcularSombra()">Calcular Sombra Total</button>
+
+    <div class="result-box" id="result-container">
+        <div class="result-title">Sombra Total Combinada</div>
+        <div class="result-value" id="result-value">0%</div>
+        <div class="formula-note" id="formula-note"></div>
+    </div>
+</div>
+
+<script>
+    let currentMode = 'shade-shade';
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js')
+                .then(reg => console.log('Service Worker registrado con éxito', reg))
+                .catch(err => console.error('Error al registrar Service Worker', err));
+        });
+    }
+
+    function switchTab(mode) {
+        currentMode = mode;
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        
+        if (mode === 'shade-shade') {
+            document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
+            document.getElementById('form-shade-shade').style.display = 'block';
+            document.getElementById('form-plastico-shade').style.display = 'none';
+        } else {
+            document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
+            document.getElementById('form-shade-shade').style.display = 'none';
+            document.getElementById('form-plastico-shade').style.display = 'block';
+        }
+        document.getElementById('result-container').style.display = 'none';
+    }
+
+    function calcularSombra() {
+        let capa1 = 0;
+        let capa2 = 0;
+
+        if (currentMode === 'shade-shade') {
+            capa1 = parseFloat(document.getElementById('ss-capa1').value);
+            capa2 = parseFloat(document.getElementById('ss-capa2').value);
+        } else {
+            capa1 = parseFloat(document.getElementById('ps-plastico').value);
+            capa2 = parseFloat(document.getElementById('ps-shade').value);
+        }
+
+        if (isNaN(capa1) || isNaN(capa2) || capa1 < 0 || capa1 > 100 || capa2 < 0 || capa2 > 100) {
+            alert("Por favor, ingresa porcentajes válidos entre 0 y 100.");
+            return;
+        }
+
+        let c1 = capa1 / 100;
+        let c2 = capa2 / 100;
+
+        let sombraTotalDecimal = c1 + c2 - (c1 * c2);
+        let sombraTotalPorcentaje = (sombraTotalDecimal * 100).toFixed(1);
+
+        document.getElementById('result-value').innerText = sombraTotalPorcentaje + "%";
+        
+        let nota = currentMode === 'shade-shade' 
+            ? `Cálculo basado en el efecto de capas consecutivas de mallas.`
+            : `Cálculo considerando la retención inicial del plástico + la malla.`;
+            
+        document.getElementById('formula-note').innerText = nota;
+        document.getElementById('result-container').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
